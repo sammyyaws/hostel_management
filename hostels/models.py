@@ -71,7 +71,7 @@ class Room(models.Model):
     hostel = models.ForeignKey(Hostel, on_delete=models.CASCADE, related_name="rooms")
     room_code = models.CharField(max_length=50)
     block = models.CharField(max_length=50, blank=True, null=True)
-    floor = models.IntegerField(blank=True, null=True)
+    floor = models.CharField(max_length=50, blank=True, null=True)
     gender=models.CharField(
         max_length=10,
         choices=RoomGender.choices,

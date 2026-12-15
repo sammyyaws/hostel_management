@@ -20,6 +20,7 @@ class Report(models.Model):
     title = models.CharField(max_length=200)
     report_type = models.CharField(max_length=100)
     parameters = models.JSONField(blank=True, null=True)
+    data = models.JSONField(blank=True, null=True)
     created_by = models.ForeignKey("accounts.User", on_delete=models.SET_NULL, null=True, blank=True, related_name="reports")
     generated_at = models.DateTimeField(auto_now_add=True)
 

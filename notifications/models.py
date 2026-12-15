@@ -28,6 +28,7 @@ class AnnouncementAudience(models.TextChoices):
     ALL = "ALL", "All"
     RESIDENTS = "RESIDENTS", "Residents"
     STAFF = "STAFF", "Staff"
+    PORTERS = "PORTERS", "Porters"
     ADMIN = "ADMIN", "Admin"
 
 
@@ -35,6 +36,8 @@ class Announcement(models.Model):
     title = models.CharField(max_length=200)
     message = models.TextField()
     audience = models.CharField(max_length=20, choices=AnnouncementAudience.choices, default=AnnouncementAudience.ALL)
+    # Only used with audience=RESIDENTS: limit to residents of one block (e.g. "Block A").
+    block = models.CharField(max_length=50, blank=True, null=True)
     created_by = models.ForeignKey("accounts.User", on_delete=models.PROTECT, related_name="announcements_created")
     created_at = models.DateTimeField(auto_now_add=True)
     published_at = models.DateTimeField(blank=True, null=True)

@@ -128,11 +128,23 @@ class StaffStatus(models.TextChoices):
     SUSPENDED = "SUSPENDED", "Suspended"
 
 
+class StaffPosition(models.TextChoices):
+    MANAGER = "MANAGER", "Manager"
+    PORTER = "PORTER", "Porter"
+    CLEANER = "CLEANER", "Cleaner"
+    OTHER = "OTHER", "Other"
+
+
 class Staff(models.Model):
     user = models.OneToOneField(User, on_delete=models.CASCADE, related_name="staff")
     full_name = models.CharField(max_length=150)
     phone = models.CharField(max_length=30, blank=True, null=True)
     department = models.CharField(max_length=100, blank=True, null=True)
+    position = models.CharField(
+        max_length=20,
+        choices=StaffPosition.choices,
+        default=StaffPosition.OTHER,
+    )
     status = models.CharField(
         max_length=20,
         choices=StaffStatus.choices,

@@ -1,48 +1,57 @@
-from django.shortcuts import render
-
-from rest_framework import generics, permissions
+from django.db.models import Q
+from rest_framework import generics, permissions, status, viewsets
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework_simplejwt.views import TokenRefreshView
 
+from core.permissions import IsAdmin, IsManagement
+from core.utils import log_action
+
+from .models import Staff, StaffStatus, Student, UserRole, UserStatus
 from .serializers import (
-    UserSerializer,
+    CurrentUserSerializer,
     LoginSerializer,
-    StudentProfileSerializer
+    StaffSerializer,
+    StudentLookupSerializer,
+    StudentProfileSerializer,
+    UserSerializer,
 )
 
 
-class RegisterView(generics.CreateAPIView):
+class PublicAuthMixin:
     """
-    Register a new user.
+    Ignore any (possibly stale) Authorization header on public auth endpoints,
+    but still answer bad credentials with 401 rather than 403.
+    """
+
+    authentication_classes = []
+
+    def get_authenticate_header(self, request):
+        return 'Bearer realm="api"'
+
+
+class RegisterView(PublicAuthMixin, generics.CreateAPIView):
+    """
+    Register a new student account (User + Student profile).
     """
 
     serializer_class = UserSerializer
     permission_classes = [permissions.AllowAny]
 
 
-class LoginView(APIView):
+class LoginView(PublicAuthMixin, APIView):
     """
-    Login using email or phone number.
-    Returns access and refresh JWT tokens.
+    Login using email or student ID.
+    Returns access and refresh JWT tokens and the user.
     """
 
     permission_classes = [permissions.AllowAny]
 
     def post(self, request):
-
-        serializer = LoginSerializer(
-            data=request.data
-        )
-
-        serializer.is_valid(
-            raise_exception=True
-        )
-
-        return Response(
-            serializer.validated_data
-        )
+        serializer = LoginSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        return Response(serializer.validated_data)
 
 
 class CurrentUserView(APIView):
@@ -50,30 +59,18 @@ class CurrentUserView(APIView):
     Return the currently authenticated user.
     """
 
-    permission_classes = [
-        permissions.IsAuthenticated
-    ]
+    permission_classes = [permissions.IsAuthenticated]
 
     def get(self, request):
-
-        serializer = UserSerializer(
-            request.user
-        )
-
-        return Response(
-            serializer.data
-        )
+        return Response(CurrentUserSerializer(request.user).data)
 
 
-class RefreshTokenView(TokenRefreshView):
+class RefreshTokenView(PublicAuthMixin, TokenRefreshView):
     """
-    Generate a new access token
-    using a valid refresh token.
+    Generate a new access token using a valid refresh token.
     """
 
     permission_classes = [permissions.AllowAny]
-
-
 
 
 class StudentProfileView(APIView):
@@ -94,11 +91,10 @@ class StudentProfileView(APIView):
         if student is None:
             return Response(
                 {"detail": "Student profile not found."},
-                status=404,
+                status=status.HTTP_404_NOT_FOUND,
             )
 
-        serializer = StudentProfileSerializer(student)
-        return Response(serializer.data)
+        return Response(StudentProfileSerializer(student).data)
 
     def patch(self, request):
         student = self.get_student(request)
@@ -106,15 +102,82 @@ class StudentProfileView(APIView):
         if student is None:
             return Response(
                 {"detail": "Student profile not found."},
-                status=404,
+                status=status.HTTP_404_NOT_FOUND,
             )
 
-        serializer = StudentProfileSerializer(
-            student,
-            data=request.data,
-            partial=True,
-        )
+        serializer = StudentProfileSerializer(student, data=request.data, partial=True)
         serializer.is_valid(raise_exception=True)
         serializer.save()
 
         return Response(serializer.data)
+
+
+class StaffViewSet(viewsets.ModelViewSet):
+    """
+    Admin management of staff accounts (managers, porters, cleaners).
+    DELETE deactivates the account instead of removing it, so history is kept.
+
+    Filters: ?status=ACTIVE&position=PORTER&search=kwame
+    """
+
+    serializer_class = StaffSerializer
+    permission_classes = [IsAdmin]
+
+    def get_queryset(self):
+        qs = Staff.objects.select_related("user")
+        params = self.request.query_params
+        if params.get("status"):
+            qs = qs.filter(status=params["status"].upper())
+        if params.get("position"):
+            qs = qs.filter(position=params["position"].upper())
+        if params.get("search"):
+            term = params["search"]
+            qs = qs.filter(
+                Q(full_name__icontains=term) | Q(user__email__icontains=term) | Q(phone__icontains=term)
+            )
+        return qs
+
+    def perform_create(self, serializer):
+        staff = serializer.save()
+        log_action(self.request.user, "Created staff account", staff, staff.user.email)
+
+    def perform_update(self, serializer):
+        staff = serializer.save()
+        log_action(self.request.user, "Updated staff account", staff)
+
+    def destroy(self, request, *args, **kwargs):
+        staff = self.get_object()
+        if staff.user_id == request.user.id:
+            return Response({"detail": "You cannot deactivate your own account."}, status=status.HTTP_400_BAD_REQUEST)
+        staff.status = StaffStatus.INACTIVE
+        staff.save(update_fields=["status"])
+        staff.user.is_active = False
+        staff.user.status = UserStatus.INACTIVE
+        staff.user.save(update_fields=["is_active", "status"])
+        log_action(request.user, "Deactivated staff account", staff)
+        return Response(StaffSerializer(staff).data)
+
+
+class StudentLookupViewSet(viewsets.ReadOnlyModelViewSet):
+    """
+    Students, for admins and porters picking someone to allocate
+    (e.g. walk-ins who have not booked online).
+
+    Filters: ?search=kofi&without_allocation=true
+    """
+
+    permission_classes = [IsManagement]
+
+    serializer_class = StudentLookupSerializer
+
+    def get_queryset(self):
+        qs = Student.objects.select_related("user")
+        params = self.request.query_params
+        if params.get("search"):
+            term = params["search"]
+            qs = qs.filter(
+                Q(full_name__icontains=term) | Q(student_id__icontains=term) | Q(user__email__icontains=term)
+            )
+        if params.get("without_allocation") == "true":
+            qs = qs.exclude(resident_records__allocations__status="ACTIVE")
+        return qs.distinct()
