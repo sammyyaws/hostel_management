@@ -41,6 +41,7 @@ class BookingEligibilityView(APIView):
 
     permission_classes = [AllowAny]
     authentication_classes = []
+    throttle_scope = "eligibility"
 
     def post(self, request):
         serializer = BookingEligibilitySerializer(data=request.data)

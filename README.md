@@ -1,6 +1,6 @@
 # TYB Hostel – backend
 
-Django + Django REST Framework API for the TYB hostel management frontend (`tby_hostel_management`).
+Django + Django REST Framework API for the hostel management frontend. One codebase can serve many clients: run one deployment per client, each with its own `.env` and database.
 
 ## Setup
 
@@ -16,6 +16,24 @@ cp .env.example .env          # then set SECRET_KEY
 
 Run `manage.py expire_bookings` from cron (e.g. every 15 minutes) to release beds whose payment window has passed. Lists and booking calls also expire overdue bookings when they run.
 
+## Going live
+
+Set these for each client (see `.env.example`):
+
+| Setting | Why |
+|---|---|
+| `DEBUG=False`, a new `SECRET_KEY`, `ALLOWED_HOSTS` | Basic safety |
+| `HOSTEL_NAME`, `FRONTEND_URL`, `CORS_ALLOWED_ORIGINS` | The client's name and website |
+| `DATABASE_URL` | PostgreSQL instead of the SQLite file |
+| `BEHIND_PROXY=True` | Needed on most hosts, so upload links use `https` and rate limits see real visitors |
+| `MEDIA_ROOT` | A disk that survives deployments, or uploads will disappear |
+| `EMAIL_HOST` and friends | Password reset links and booking emails |
+
+```bash
+python manage.py migrate && python manage.py collectstatic --noinput
+gunicorn hostel_Back.wsgi
+```
+
 ## Auth
 
 JWT. Send `Authorization: Bearer <access>`. Everything requires sign-in unless noted.
@@ -26,8 +44,12 @@ Roles: `ADMIN`, `PORTER` (together: "management"), `STUDENT`, `STAFF`.
 | `POST /api/auth/register/` | public | Student sign-up: email, password, full_name, student_id, gender, phone |
 | `POST /api/auth/login/` | public | `{login, password}`: login is an email or student ID |
 | `POST /api/auth/token/refresh/` | public | `{refresh}` |
+| `POST /api/auth/password-reset/` | public | `{email}`: emails a link to the frontend's `/reset-password` page |
+| `POST /api/auth/password-reset/confirm/` | public | `{uid, token, password}`: also signs the account out everywhere |
 | `GET /api/auth/me/` | any | |
 | `GET/PATCH /api/auth/student/profile/` | student | student_id and gender are read-only |
+
+Sign-in, sign-up, password reset and eligibility checks are rate limited (429). The rates are in `settings.py`.
 
 ## Resources
 

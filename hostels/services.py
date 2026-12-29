@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.db.models import Exists, OuterRef
 
 from .models import Hostel, HostelStatus, Room, RoomBed, RoomBedStatus, RoomStatus
@@ -10,7 +11,7 @@ def default_hostel():
     """The frontend manages a single hostel; create it on first use."""
     hostel = Hostel.objects.filter(status=HostelStatus.ACTIVE).order_by("id").first()
     if hostel is None:
-        hostel = Hostel.objects.create(name="TYB Hostel", address="")
+        hostel = Hostel.objects.create(name=settings.HOSTEL_NAME, address="")
     return hostel
 
 

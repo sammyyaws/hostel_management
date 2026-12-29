@@ -1,7 +1,10 @@
 
 from django.contrib.auth import get_user_model
 from django.contrib.auth.password_validation import validate_password
+from django.contrib.auth.tokens import default_token_generator
+from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import transaction
+from django.utils.http import urlsafe_base64_decode
 
 from rest_framework import serializers
 from rest_framework_simplejwt.exceptions import AuthenticationFailed
@@ -131,6 +134,9 @@ class UserSerializer(serializers.ModelSerializer):
 
 
 class LoginSerializer(TokenObtainPairSerializer):
+    # Same words whether the account or the password is wrong.
+    default_error_messages = {"no_active_account": "Invalid email/student ID or password."}
+
     login = serializers.CharField(
         write_only=True,
         trim_whitespace=True,
@@ -173,6 +179,38 @@ class LoginSerializer(TokenObtainPairSerializer):
         }
 
         return data
+
+
+class PasswordResetRequestSerializer(serializers.Serializer):
+    email = serializers.EmailField()
+
+
+class PasswordResetConfirmSerializer(serializers.Serializer):
+    uid = serializers.CharField()
+    token = serializers.CharField()
+    password = serializers.CharField(trim_whitespace=False)
+
+    def validate(self, attrs):
+        try:
+            user = User.objects.get(pk=urlsafe_base64_decode(attrs["uid"]).decode(), is_active=True)
+        except (User.DoesNotExist, ValueError, OverflowError, DjangoValidationError):
+            user = None
+        if user is None or not default_token_generator.check_token(user, attrs["token"]):
+            raise serializers.ValidationError(
+                {"detail": "This link has expired or was already used. Request a new one."}
+            )
+        try:
+            validate_password(attrs["password"], user)
+        except DjangoValidationError as exc:
+            raise serializers.ValidationError({"password": exc.messages})
+        attrs["user"] = user
+        return attrs
+
+    def save(self):
+        user = self.validated_data["user"]
+        user.set_password(self.validated_data["password"])
+        user.save(update_fields=["password"])
+        return user
 
 
 def full_name_of(user):

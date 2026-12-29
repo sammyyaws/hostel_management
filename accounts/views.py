@@ -1,4 +1,8 @@
+from django.conf import settings
+from django.contrib.auth.tokens import default_token_generator
 from django.db.models import Q
+from django.utils.encoding import force_bytes
+from django.utils.http import urlsafe_base64_encode
 from rest_framework import generics, permissions, status, viewsets
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
@@ -6,12 +10,14 @@ from rest_framework.views import APIView
 from rest_framework_simplejwt.views import TokenRefreshView
 
 from core.permissions import IsAdmin, IsManagement
-from core.utils import log_action
+from core.utils import log_action, send_email
 
-from .models import Staff, StaffStatus, Student, UserRole, UserStatus
+from .models import Staff, StaffStatus, Student, User, UserRole, UserStatus
 from .serializers import (
     CurrentUserSerializer,
     LoginSerializer,
+    PasswordResetConfirmSerializer,
+    PasswordResetRequestSerializer,
     StaffSerializer,
     StudentLookupSerializer,
     StudentProfileSerializer,
@@ -38,6 +44,7 @@ class RegisterView(PublicAuthMixin, generics.CreateAPIView):
 
     serializer_class = UserSerializer
     permission_classes = [permissions.AllowAny]
+    throttle_scope = "register"
 
 
 class LoginView(PublicAuthMixin, APIView):
@@ -47,11 +54,56 @@ class LoginView(PublicAuthMixin, APIView):
     """
 
     permission_classes = [permissions.AllowAny]
+    throttle_scope = "login"
 
     def post(self, request):
         serializer = LoginSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         return Response(serializer.validated_data)
+
+
+class PasswordResetRequestView(PublicAuthMixin, APIView):
+    """
+    Email a reset link. The answer is the same whether or not the account
+    exists, so this cannot be used to find out who has an account.
+    """
+
+    permission_classes = [permissions.AllowAny]
+    throttle_scope = "password_reset"
+
+    def post(self, request):
+        serializer = PasswordResetRequestSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        user = User.objects.filter(
+            email__iexact=serializer.validated_data["email"], is_active=True
+        ).first()
+        if user:
+            uid = urlsafe_base64_encode(force_bytes(user.pk))
+            token = default_token_generator.make_token(user)
+            send_email(
+                user.email,
+                "Reset your password",
+                "Open this link to choose a new password:\n\n"
+                f"{settings.FRONTEND_URL}/reset-password?uid={uid}&token={token}\n\n"
+                "If you did not ask for this, you can ignore this email.",
+            )
+        return Response(
+            {"detail": "If that email has an account, we have sent a link to reset the password."}
+        )
+
+
+class PasswordResetConfirmView(PublicAuthMixin, APIView):
+    """Set a new password with the uid and token from the emailed link."""
+
+    permission_classes = [permissions.AllowAny]
+    throttle_scope = "login"
+
+    def post(self, request):
+        serializer = PasswordResetConfirmSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        user = serializer.save()
+        log_action(user, "Reset password", user)
+        return Response({"detail": "Your password has been changed."})
 
 
 class CurrentUserView(APIView):
