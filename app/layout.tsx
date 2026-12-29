@@ -5,9 +5,11 @@ import "@fontsource-variable/inter";
 import "@fontsource-variable/outfit";
 import "@fontsource-variable/plus-jakarta-sans";
 import "./globals.css";
+import InlineScript from "@/app/components/layout/InlineScript";
 import ToastProvider from "@/app/components/ui/Toast";
 import { brand } from "@/config/brand";
-import { buildTheme } from "@/lib/theme";
+import { buildThemeCss } from "@/lib/theme";
+import { themeScript } from "@/lib/themeMode";
 import StoreProvider from "@/providers/StoreProvider";
 
 export const metadata: Metadata = {
@@ -19,7 +21,11 @@ export const viewport: Viewport = { themeColor: brand.theme.primary };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" style={buildTheme(brand)} data-scroll-behavior="smooth">
+    <html lang="en" data-scroll-behavior="smooth" suppressHydrationWarning>
+      <head>
+        <style dangerouslySetInnerHTML={{ __html: buildThemeCss(brand) }} />
+        <InlineScript html={themeScript} />
+      </head>
       <body className="flex min-h-dvh flex-col">
         <StoreProvider>
           <ToastProvider>{children}</ToastProvider>

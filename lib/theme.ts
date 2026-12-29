@@ -1,4 +1,3 @@
-import type { CSSProperties } from "react";
 import type { Brand, BrandFont } from "@/config/brands/types";
 
 type Rgb = [number, number, number];
@@ -45,11 +44,15 @@ const textOn = (background: string) => {
     : dark;
 };
 
-/** Darken a colour until it can be read as text on a light background. */
-const readable = (colour: string, background: string) => {
+/**
+ * Darken (or, on a dark background, lighten) a colour until it reaches the
+ * given contrast. 4.6 is comfortable for text, 3 is enough for shapes.
+ */
+const readable = (colour: string, background: string, target = 4.6) => {
+  const towards = luminance(background) > 0.18 ? "#000000" : WHITE;
   let result = colour;
-  for (let i = 0; i < 20 && contrast(result, background) < 4.6; i++) {
-    result = mix(result, "#000000", 0.08);
+  for (let i = 0; i < 40 && contrast(result, background) < target; i++) {
+    result = mix(result, towards, 0.08);
   }
   return result;
 };
@@ -60,20 +63,37 @@ const FONTS: Record<BrandFont, string> = {
   outfit: "Outfit Variable",
 };
 
+export type Mode = "light" | "dark";
+
 /** Turns the few brand colours into every shade the interface uses. */
-export function buildTheme({ theme }: Brand): CSSProperties {
-  const { primary, secondary, tertiary, background } = theme;
-  const soft = (c: string) => mix(c, WHITE, 0.88);
-  const deep = mix(primary, "#000000", 0.24);
+export function buildTokens({ theme }: Brand, mode: Mode): Record<string, string> {
+  const dark = mode === "dark";
+  const { secondary, tertiary } = theme;
 
-  const status = (name: string, colour: string) => ({
-    [name]: colour,
-    [`on-${name}`]: textOn(colour),
-    [`${name}-container`]: soft(colour),
-    [`on-${name}-container`]: readable(colour, soft(colour)),
-  });
+  // Dark mode backgrounds carry a hint of the client's main colour.
+  const background = dark ? mix("#0c1110", theme.primary, 0.07) : theme.background;
+  const card = dark ? mix("#151b1a", theme.primary, 0.09) : WHITE;
+  const primary = dark ? readable(theme.primary, card, 3) : theme.primary;
+  const deep = dark
+    ? mix(theme.primary, "#000000", 0.68)
+    : mix(theme.primary, "#000000", 0.24);
+  const text = dark ? mix("#eef2f1", theme.primary, 0.03) : mix(INK, theme.primary, 0.08);
 
-  const tokens: Record<string, string> = {
+  const soft = (colour: string) => mix(colour, card, dark ? 0.82 : 0.88);
+  const layer = (amount: number) =>
+    dark ? mix(card, WHITE, amount) : mix(background, theme.primary, amount);
+
+  const status = (name: string, colour: string) => {
+    const base = readable(colour, card);
+    return {
+      [name]: base,
+      [`on-${name}`]: textOn(base),
+      [`${name}-container`]: soft(colour),
+      [`on-${name}-container`]: readable(colour, soft(colour)),
+    };
+  };
+
+  return {
     primary,
     "on-primary": textOn(primary),
     "primary-ink": readable(primary, soft(primary)),
@@ -88,26 +108,33 @@ export function buildTheme({ theme }: Brand): CSSProperties {
     "on-tertiary": textOn(tertiary),
 
     surface: background,
-    "surface-container-lowest": WHITE,
-    "surface-container-low": mix(background, primary, 0.03),
-    "surface-container": mix(background, primary, 0.06),
-    "surface-container-high": mix(background, primary, 0.1),
-    "on-surface": mix(INK, primary, 0.08),
-    "on-surface-variant": readable(mix("#5b6968", primary, 0.1), background),
-    outline: mix("#8a9695", primary, 0.1),
-    "outline-variant": mix("#e1e6e6", primary, 0.06),
+    "surface-container-lowest": card,
+    "surface-container-low": layer(0.03),
+    "surface-container": layer(0.06),
+    "surface-container-high": layer(0.1),
+    "on-surface": text,
+    "on-surface-variant": dark
+      ? mix(text, background, 0.25)
+      : readable(mix("#5b6968", primary, 0.1), layer(0.1)),
+    outline: dark ? mix(text, background, 0.5) : mix("#8a9695", primary, 0.1),
+    "outline-variant": dark ? layer(0.13) : mix("#e1e6e6", primary, 0.06),
 
     ...status("success", "#15803d"),
     ...status("warning", "#b45309"),
     ...status("error", "#c0262d"),
     ...status("info", "#1d5fbf"),
   };
+}
 
-  return {
-    ...Object.fromEntries(
-      Object.entries(tokens).map(([name, value]) => [`--brand-${name}`, value])
-    ),
-    "--brand-radius": theme.radius,
-    "--brand-font": `"${FONTS[theme.font]}"`,
-  } as CSSProperties;
+/** The CSS variables for both modes. Used once, in app/layout.tsx. */
+export function buildThemeCss(brand: Brand) {
+  const variables = (mode: Mode) =>
+    Object.entries(buildTokens(brand, mode))
+      .map(([name, value]) => `--brand-${name}:${value};`)
+      .join("");
+
+  return [
+    `:root{color-scheme:light;--brand-radius:${brand.theme.radius};--brand-font:"${FONTS[brand.theme.font]}";${variables("light")}}`,
+    `:root[data-theme="dark"]{color-scheme:dark;${variables("dark")}}`,
+  ].join("");
 }

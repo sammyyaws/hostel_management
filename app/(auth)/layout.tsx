@@ -1,6 +1,7 @@
 import Image from "next/image";
 import { Suspense, type ReactNode } from "react";
 import Logo from "@/app/components/layout/Logo";
+import ThemeToggle from "@/app/components/layout/ThemeToggle";
 import { brand } from "@/config/brand";
 
 export default function AuthLayout({ children }: { children: ReactNode }) {
@@ -24,7 +25,10 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
         </div>
       </aside>
       <main className="flex flex-col px-4 py-8 sm:px-10">
-        <Logo />
+        <div className="flex items-center justify-between">
+          <Logo />
+          <ThemeToggle />
+        </div>
         <div className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center py-10">
           <Suspense>{children}</Suspense>
         </div>

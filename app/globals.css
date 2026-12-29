@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* `dark:` follows the switch in the header, not only the device setting. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
 /*
   Colours are NOT set here. They come from the client's file in config/brands/
   and are expanded into the --brand-* variables by lib/theme.ts.

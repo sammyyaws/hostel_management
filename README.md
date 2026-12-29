@@ -21,7 +21,7 @@ Start the API first (see the README on the `backend` branch).
 3. Add the client to the list in `config/brand.ts`.
 4. Deploy with `NEXT_PUBLIC_BRAND=<client>` and `NEXT_PUBLIC_API_URL` set to their API. Next.js reads both when it builds, so build once per client.
 
-You only choose three colours and a background. `lib/theme.ts` works out every other shade, and picks light or dark text so that buttons stay readable whatever the client chooses.
+You only choose three colours and a background. `lib/theme.ts` works out every other shade, and picks light or dark text so that buttons stay readable whatever the client chooses. Dark mode is worked out from the same colours, so there is nothing extra to set.
 
 ## Styling rules
 

@@ -8,6 +8,7 @@ import { homeFor } from "@/features/auth/authSlice";
 import { useUser } from "@/lib/hooks";
 import { LinkButton } from "../ui/Button";
 import Logo from "./Logo";
+import ThemeToggle from "./ThemeToggle";
 
 const links = [
   { name: "Home", path: "/" },
@@ -57,17 +58,20 @@ export default function Navbar() {
           ))}
         </nav>
 
-        <div className="hidden items-center gap-2 md:flex">{actions}</div>
+        <div className="flex items-center gap-2">
+          <ThemeToggle />
+          <div className="hidden items-center gap-2 md:flex">{actions}</div>
 
-        <button
-          type="button"
-          onClick={() => setOpen(!open)}
-          aria-expanded={open}
-          aria-label={open ? "Close menu" : "Open menu"}
-          className="flex h-11 w-11 items-center justify-center rounded-control text-xl md:hidden"
-        >
-          {open ? <FaTimes /> : <FaBars />}
-        </button>
+          <button
+            type="button"
+            onClick={() => setOpen(!open)}
+            aria-expanded={open}
+            aria-label={open ? "Close menu" : "Open menu"}
+            className="flex h-11 w-11 items-center justify-center rounded-control text-xl md:hidden"
+          >
+            {open ? <FaTimes /> : <FaBars />}
+          </button>
+        </div>
       </div>
 
       {open && (

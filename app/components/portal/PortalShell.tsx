@@ -8,6 +8,7 @@ import { homeFor, signedOut } from "@/features/auth/authSlice";
 import { useAppDispatch, useAppSelector } from "@/lib/hooks";
 import { baseApi } from "@/services/baseApi";
 import Logo from "../layout/Logo";
+import ThemeToggle from "../layout/ThemeToggle";
 import { PageSkeleton } from "../ui/States";
 import NotificationsMenu from "./NotificationsMenu";
 import { portals, type PortalName } from "./navigation";
@@ -127,7 +128,8 @@ export default function PortalShell({
           </button>
           <span className="font-bold">{title} portal</span>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-1 sm:gap-2">
+          <ThemeToggle />
           <NotificationsMenu />
           <span
             aria-hidden
