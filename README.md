@@ -1,6 +1,6 @@
 # TYB Hostel – backend
 
-Django + Django REST Framework API for the hostel management frontend. One codebase can serve many clients: run one deployment per client, each with its own `.env` and database.
+Django + Django REST Framework API for the hostel management frontend.
 
 ## Setup
 
@@ -16,14 +16,35 @@ cp .env.example .env          # then set SECRET_KEY
 
 Run `manage.py expire_bookings` from cron (e.g. every 15 minutes) to release beds whose payment window has passed. Lists and booking calls also expire overdue bookings when they run.
 
+## Run with Docker
+
+Starts the API, a PostgreSQL database and the job that expires unpaid bookings.
+
+```bash
+cp .env.example .env          # set SECRET_KEY and POSTGRES_PASSWORD
+docker compose up --build -d
+docker compose exec api python manage.py createsuperuser
+```
+
+The API is at http://localhost:8000/api/. Migrations run each time it starts.
+
+| To | Run |
+|---|---|
+| Update after a `git pull` | `docker compose up --build -d` |
+| See the logs | `docker compose logs -f api` |
+| Back up the database | `docker compose exec -T db pg_dump -U hostel hostel > backup.sql` |
+| Stop, keeping all data | `docker compose down` |
+
+`docker compose down -v` also deletes the database and every uploaded file. The Docker database starts empty: it does not use `db.sqlite3`.
+
 ## Going live
 
-Set these for each client (see `.env.example`):
+Set these in `.env` (see `.env.example`):
 
 | Setting | Why |
 |---|---|
 | `DEBUG=False`, a new `SECRET_KEY`, `ALLOWED_HOSTS` | Basic safety |
-| `HOSTEL_NAME`, `FRONTEND_URL`, `CORS_ALLOWED_ORIGINS` | The client's name and website |
+| `HOSTEL_NAME`, `FRONTEND_URL`, `CORS_ALLOWED_ORIGINS` | The hostel's name and website |
 | `DATABASE_URL` | PostgreSQL instead of the SQLite file |
 | `BEHIND_PROXY=True` | Needed on most hosts, so upload links use `https` and rate limits see real visitors |
 | `MEDIA_ROOT` | A disk that survives deployments, or uploads will disappear |

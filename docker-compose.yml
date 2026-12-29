@@ -1,0 +1,64 @@
+# docker compose up --build -d
+# Settings come from .env (copy .env.example first).
+
+x-api: &api
+  build: .
+  image: hostel-api
+  env_file: .env
+  environment:
+    DATABASE_URL: postgres://hostel:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@db:5432/hostel
+    MEDIA_ROOT: /data/media
+  volumes:
+    - uploads:/data/media
+  restart: unless-stopped
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: hostel
+      POSTGRES_USER: hostel
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - database:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U hostel -d hostel"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+
+  # Updates the database, then stops. The API waits for it.
+  migrate:
+    <<: *api
+    command: python manage.py migrate --noinput
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+
+  api:
+    <<: *api
+    ports:
+      - "${API_PORT:-8000}:8000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1', 8000), 3)"]
+      interval: 30s
+      timeout: 5s
+      start_period: 15s
+
+  # Frees beds whose payment time has run out, every 15 minutes.
+  expire-bookings:
+    <<: *api
+    command: sh -c "while true; do python manage.py expire_bookings; sleep 900; done"
+    init: true
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+volumes:
+  database:
+  uploads:
