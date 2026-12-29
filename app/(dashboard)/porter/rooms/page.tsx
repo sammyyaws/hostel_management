@@ -1,6 +1,8 @@
-import RoomsPage from "../../admin/rooms/page";
+import type { Metadata } from "next";
+import RoomList from "@/app/components/portal/rooms/RoomList";
 
+export const metadata: Metadata = { title: "Rooms" };
 
 export default function Page() {
-  return <RoomsPage basePath="/porter/rooms" />;
+  return <RoomList />;
 }

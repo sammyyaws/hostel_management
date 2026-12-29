@@ -1,11 +1,8 @@
-import StaffDetails from "@/app/components/dashboard/admin/settings/StaffDetails";
+import type { Metadata } from "next";
+import StaffDetails from "@/app/components/portal/staff/StaffDetails";
 
-type PageProps = {
-  params: Promise<{ id: string }>;
-};
+export const metadata: Metadata = { title: "Staff member" };
 
-export default async function Page({ params }: PageProps) {
-  const { id } = await params;
-
-  return <StaffDetails staffId={id} />;
+export default function Page() {
+  return <StaffDetails />;
 }

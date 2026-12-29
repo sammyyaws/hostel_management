@@ -1,16 +1,8 @@
-import ReallocateBed from "@/app/components/dashboard/admin/allocations/ReallocateBed";
+import type { Metadata } from "next";
+import ReallocateBed from "@/app/components/portal/allocations/ReallocateBed";
 
-type PageProps = {
-  params: Promise<{ id: string }>;
-};
+export const metadata: Metadata = { title: "Move student" };
 
-export default async function Page({ params }: PageProps) {
-  const { id } = await params;
-
-  return (
-    <ReallocateBed
-      allocationId={id}
-      basePath="/porter/allocations"
-    />
-  );
+export default function Page() {
+  return <ReallocateBed />;
 }

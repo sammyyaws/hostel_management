@@ -1,13 +1,8 @@
-import PaymentDetails from "@/app/components/dashboard/admin/payments/PaymentDetails";
+import type { Metadata } from "next";
+import PaymentDetails from "@/app/components/portal/payments/PaymentDetails";
 
-type PageProps = {
-  params: Promise<{
-    id: string;
-  }>;
-};
+export const metadata: Metadata = { title: "Payment" };
 
-export default async function Page({ params }: PageProps) {
-  const { id } = await params;
-
-  return <PaymentDetails paymentId={id} />;
+export default function Page() {
+  return <PaymentDetails />;
 }

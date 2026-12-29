@@ -1,44 +1,42 @@
 "use client";
 
 import { useField } from "formik";
+import { useState, type InputHTMLAttributes } from "react";
+import { FaEye, FaEyeSlash } from "react-icons/fa";
+import FieldShell, { errorProps } from "./FieldShell";
 
-interface FormInputProps {
+type FormInputProps = InputHTMLAttributes<HTMLInputElement> & {
   name: string;
   label: string;
-  type?: string;
-  placeholder?: string;
-  disabled?: boolean;
-}
+  hint?: string;
+};
 
-export default function FormInput({
-  name,
-  label,
-  type = "text",
-  placeholder,
-  disabled = false,
-}: FormInputProps) {
+export default function FormInput({ name, label, hint, type = "text", ...props }: FormInputProps) {
   const [field, meta] = useField(name);
+  const [visible, setVisible] = useState(false);
+  const error = meta.touched ? meta.error : undefined;
+  const isPassword = type === "password";
 
   return (
-    <div className="flex flex-col gap-2">
-      <label htmlFor={name} className="text-sm font-semibold text-on-surface">
-        {label}
-      </label>
-
-      <input
-        {...field}
-        id={name}
-        type={type}
-        placeholder={placeholder}
-        disabled={disabled}
-        className={`w-full bg-surface-container-lowest border rounded-lg py-3 px-4 text-sm text-on-surface placeholder:text-on-surface-variant outline-none transition duration-150 ${
-          meta.touched && meta.error
-            ? "border-red-400 focus:ring-red-100"
-            : "border-outline-variant focus:border-primary focus:ring-primary/10"
-        }`}
-      />
-
-      {meta.touched && meta.error && <p className="text-red-500 text-xs">{meta.error}</p>}
-    </div>
+    <FieldShell name={name} label={label} hint={hint} error={error}>
+      <div className="relative">
+        <input
+          {...field}
+          {...props}
+          {...errorProps(name, error)}
+          type={isPassword && visible ? "text" : type}
+        />
+        {isPassword && (
+          <button
+            type="button"
+            onClick={() => setVisible(!visible)}
+            aria-label={visible ? "Hide password" : "Show password"}
+            className="absolute right-1 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center text-on-surface-variant"
+          >
+            {visible ? <FaEyeSlash /> : <FaEye />}
+          </button>
+        )}
+      </div>
+    </FieldShell>
   );
 }

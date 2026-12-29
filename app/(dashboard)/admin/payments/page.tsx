@@ -1,9 +1,8 @@
-import PaymentsPage from "@/app/components/dashboard/admin/payments/PaymentsPage";
-import PaymemtsPage from "@/app/components/dashboard/admin/payments/PaymentsPage";
+import type { Metadata } from "next";
+import PaymentList from "@/app/components/portal/payments/PaymentList";
 
+export const metadata: Metadata = { title: "Payments" };
 
 export default function Page() {
-  return (
-  <PaymentsPage/>
-)
+  return <PaymentList />;
 }

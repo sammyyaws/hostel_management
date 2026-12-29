@@ -9,6 +9,9 @@
     "lint": "eslint"
   },
   "dependencies": {
+    "@fontsource-variable/inter": "^6.0.1",
+    "@fontsource-variable/outfit": "^6.0.0",
+    "@fontsource-variable/plus-jakarta-sans": "^6.0.1",
     "@reduxjs/toolkit": "^2.13.0",
     "formik": "^2.4.0",
     "next": "16.3.0",

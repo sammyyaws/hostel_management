@@ -1,16 +1,13 @@
-
 import { configureStore } from "@reduxjs/toolkit";
-import { baseApi } from "../services/baseApi";
-import roomsReducer from "../features/rooms/roomsSlice";
-import bookingsReducer from "@/features/bookings/bookingsSlice";
+import authReducer from "@/features/auth/authSlice";
+import { baseApi } from "@/services/baseApi";
+
 export const makeStore = () =>
   configureStore({
     reducer: {
       [baseApi.reducerPath]: baseApi.reducer,
-      rooms:roomsReducer,
-      bookings:bookingsReducer,
+      auth: authReducer,
     },
-
     middleware: (getDefaultMiddleware) =>
       getDefaultMiddleware().concat(baseApi.middleware),
   });

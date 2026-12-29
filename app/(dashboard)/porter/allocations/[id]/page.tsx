@@ -1,16 +1,8 @@
-import AllocationDetails from "@/app/components/dashboard/admin/allocations/AllocationDetails";
+import type { Metadata } from "next";
+import AllocationDetails from "@/app/components/portal/allocations/AllocationDetails";
 
-type PageProps = {
-  params: Promise<{ id: string }>;
-};
+export const metadata: Metadata = { title: "Allocation" };
 
-export default async function Page({ params }: PageProps) {
-  const { id } = await params;
-
-  return (
-    <AllocationDetails
-      allocationId={id}
-      basePath="/porter/allocations"
-    />
-  );
+export default function Page() {
+  return <AllocationDetails />;
 }

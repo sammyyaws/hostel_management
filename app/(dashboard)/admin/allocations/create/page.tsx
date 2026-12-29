@@ -1,5 +1,13 @@
-import AllocateBed from "@/app/components/dashboard/admin/allocations/AllocateBed";
+import type { Metadata } from "next";
+import { Suspense } from "react";
+import CreateAllocation from "@/app/components/portal/allocations/CreateAllocation";
+
+export const metadata: Metadata = { title: "New allocation" };
 
 export default function Page() {
-  return <AllocateBed />;
+  return (
+    <Suspense>
+      <CreateAllocation />
+    </Suspense>
+  );
 }

@@ -1,79 +1,20 @@
 "use client";
 
 import { useField } from "formik";
+import type { ReactNode } from "react";
 
-
-interface FormCheckboxProps {
-  name: string;
-  label: string;
-  disabled?: boolean;
-}
-
-
-export default function FormCheckbox({
-  name,
-  label,
-  disabled = false,
-}: FormCheckboxProps) {
-
-
-  const [field, meta] = useField({
-    name,
-    type: "checkbox",
-  });
-
+export default function FormCheckbox({ name, label }: { name: string; label: ReactNode }) {
+  const [field, meta] = useField({ name, type: "checkbox" });
 
   return (
-    <div className="flex flex-col gap-2">
-
-
-      <div className="flex items-start gap-3">
-
-        <input
-          {...field}
-          id={name}
-          type="checkbox"
-          disabled={disabled}
-          className="
-            w-4
-            h-4
-            rounded
-            border-gray-200
-            text-primary
-            focus:ring-primary
-            cursor-pointer
-            mt-1
-          "
-        />
-
-
-        <label
-          htmlFor={name}
-          className="
-            text-xs
-            md:text-sm
-            leading-relaxed
-            text-gray-500
-            cursor-pointer
-            select-none
-          "
-        >
-          {label}
-        </label>
-
-
-      </div>
-
-
-      {
-        meta.touched && meta.error && (
-          <p className="text-red-500 text-xs">
-            {meta.error}
-          </p>
-        )
-      }
-
-
+    <div>
+      <label className="flex cursor-pointer items-start gap-3 text-sm">
+        <input {...field} type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 accent-primary" />
+        <span>{label}</span>
+      </label>
+      {meta.touched && meta.error && (
+        <p className="mt-1.5 text-xs font-medium text-error">{meta.error}</p>
+      )}
     </div>
   );
 }

@@ -1,11 +1,8 @@
-import ReportDetails from "@/app/components/dashboard/admin/reports/ReportDetails";
+import type { Metadata } from "next";
+import ReportDetails from "@/app/components/portal/reports/ReportDetails";
 
-type PageProps = {
-  params: Promise<{ id: string }>;
-};
+export const metadata: Metadata = { title: "Report" };
 
-export default async function Page({ params }: PageProps) {
-  const { id } = await params;
-
-  return <ReportDetails reportId={id} />;
+export default function Page() {
+  return <ReportDetails />;
 }

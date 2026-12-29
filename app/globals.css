@@ -1,75 +1,100 @@
 @import "tailwindcss";
 
-:root {
-  /* Theme colors */
-  --color-primary: #006D77; /* primary */
-  --color-secondary: #F9A826; /* secondary */
-  --color-tertiary: #83C5BE; /* tertiary */
-  --color-neutral: #F8F9FA; /* neutral */
-
-  /* legacy / base tokens */
-  --background: var(--color-neutral);
-  --foreground: #191c1d;
-}
-
+/*
+  Colours are NOT set here. They come from the client's file in config/brands/
+  and are expanded into the --brand-* variables by lib/theme.ts.
+*/
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --color-primary: var(--color-primary);
-  --color-secondary: var(--color-secondary);
-  --color-tertiary: var(--color-tertiary);
-  --color-neutral: var(--color-neutral);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-primary: var(--brand-primary);
+  --color-on-primary: var(--brand-on-primary);
+  --color-primary-ink: var(--brand-primary-ink);
+  --color-primary-container: var(--brand-primary-container);
+  --color-on-primary-container: var(--brand-on-primary-container);
+  --color-primary-fixed: var(--brand-primary-fixed);
+  --color-secondary: var(--brand-secondary);
+  --color-on-secondary: var(--brand-on-secondary);
+  --color-secondary-container: var(--brand-secondary-container);
+  --color-on-secondary-container: var(--brand-on-secondary-container);
+  --color-tertiary: var(--brand-tertiary);
+  --color-on-tertiary: var(--brand-on-tertiary);
+  --color-surface: var(--brand-surface);
+  --color-surface-container-lowest: var(--brand-surface-container-lowest);
+  --color-surface-container-low: var(--brand-surface-container-low);
+  --color-surface-container: var(--brand-surface-container);
+  --color-surface-container-high: var(--brand-surface-container-high);
+  --color-on-surface: var(--brand-on-surface);
+  --color-on-surface-variant: var(--brand-on-surface-variant);
+  --color-outline: var(--brand-outline);
+  --color-outline-variant: var(--brand-outline-variant);
+  --color-success: var(--brand-success);
+  --color-on-success: var(--brand-on-success);
+  --color-success-container: var(--brand-success-container);
+  --color-on-success-container: var(--brand-on-success-container);
+  --color-warning: var(--brand-warning);
+  --color-on-warning: var(--brand-on-warning);
+  --color-warning-container: var(--brand-warning-container);
+  --color-on-warning-container: var(--brand-on-warning-container);
+  --color-error: var(--brand-error);
+  --color-on-error: var(--brand-on-error);
+  --color-error-container: var(--brand-error-container);
+  --color-on-error-container: var(--brand-on-error-container);
+  --color-info: var(--brand-info);
+  --color-on-info: var(--brand-on-info);
+  --color-info-container: var(--brand-info-container);
+  --color-on-info-container: var(--brand-on-info-container);
+
+  --font-sans: var(--brand-font), ui-sans-serif, system-ui, sans-serif;
+
+  --radius-card: var(--brand-radius);
+  --radius-control: calc(var(--brand-radius) * 0.7);
+
+  --shadow-card: 0 1px 2px rgb(16 32 31 / 0.04), 0 4px 16px rgb(16 32 31 / 0.04);
+  --shadow-lift: 0 2px 4px rgb(16 32 31 / 0.05), 0 16px 40px rgb(16 32 31 / 0.12);
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+  body {
+    @apply bg-surface font-sans text-on-surface antialiased;
+  }
+  button:not(:disabled),
+  [role="button"] {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--brand-primary);
+    outline-offset: 2px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
 }
 
-/* Small helper utilities to use the theme colors in CSS when needed
-   (Tailwind can consume these CSS variables with `text-[var(--color-primary)]` etc.) */
-.bg-primary { background-color: var(--color-primary); }
-.text-primary { color: var(--color-primary); }
-.border-primary { border-color: var(--color-primary); }
-
-.bg-secondary { background-color: var(--color-secondary); }
-.text-secondary { color: var(--color-secondary); }
-.border-secondary { border-color: var(--color-secondary); }
-
-.bg-tertiary { background-color: var(--color-tertiary); }
-.text-tertiary { color: var(--color-tertiary); }
-.border-tertiary { border-color: var(--color-tertiary); }
-
-.bg-neutral { background-color: var(--color-neutral); }
-.text-neutral { color: var(--color-neutral); }
-.border-neutral { border-color: var(--color-neutral); }
-
-.room-coverflow-container {
-  width: 100%;
-  overflow: hidden;
+@utility field {
+  @apply w-full rounded-control border border-outline-variant bg-surface-container-lowest px-4 py-3 text-sm text-on-surface transition placeholder:text-outline hover:border-outline focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/15 disabled:cursor-not-allowed disabled:opacity-60;
 }
 
+/* Swiper needs fixed slide sizes for the coverflow gallery. */
 .room-coverflow {
   width: 100%;
-  padding: 35px 0;
-  overflow: visible;
+  padding: 24px 0;
 }
-
 .room-coverflow .room-coverflow-slide {
-  width: min(380px, 68vw);
-  height: 250px;
-  border-radius: 12px;
+  width: min(420px, 74vw);
+  height: 270px;
+  border-radius: var(--brand-radius);
   overflow: hidden;
 }
-
-.room-coverflow .room-coverflow-slide img,
-.room-coverflow .room-coverflow-slide video {
-  display: block;
+.room-coverflow .room-coverflow-slide > * {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  border-radius: inherit;
 }

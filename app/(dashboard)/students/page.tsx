@@ -1,5 +1,8 @@
-import StudentDashboard from "@/app/components/dashboard/student/StudentDashboard";
+import type { Metadata } from "next";
+import StudentDashboard from "@/app/components/portal/student/StudentDashboard";
 
-export default function StudentPage() {
+export const metadata: Metadata = { title: "Dashboard" };
+
+export default function Page() {
   return <StudentDashboard />;
 }

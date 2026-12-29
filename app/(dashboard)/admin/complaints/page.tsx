@@ -1,5 +1,8 @@
-import ComplaintsPage from "@/app/components/dashboard/admin/complaints/ComplaintsPage";
+import type { Metadata } from "next";
+import ComplaintList from "@/app/components/portal/complaints/ComplaintList";
+
+export const metadata: Metadata = { title: "Complaints" };
 
 export default function Page() {
-  return <ComplaintsPage />;
+  return <ComplaintList />;
 }

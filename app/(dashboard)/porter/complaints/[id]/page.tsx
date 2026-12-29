@@ -1,16 +1,8 @@
-import ComplaintDetails from "@/app/components/dashboard/admin/complaints/ComplaintDetails";
+import type { Metadata } from "next";
+import ComplaintDetails from "@/app/components/portal/complaints/ComplaintDetails";
 
-type PageProps = {
-  params: Promise<{ id: string }>;
-};
+export const metadata: Metadata = { title: "Complaint" };
 
-export default async function Page({ params }: PageProps) {
-  const { id } = await params;
-
-  return (
-    <ComplaintDetails
-      complaintId={id}
-      basePath="/porter/complaints"
-    />
-  );
+export default function Page() {
+  return <ComplaintDetails />;
 }

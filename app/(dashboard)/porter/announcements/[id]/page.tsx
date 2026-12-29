@@ -1,16 +1,8 @@
-import AnnouncementDetails from "@/app/components/dashboard/admin/announcements/AnnouncementDetails";
+import type { Metadata } from "next";
+import AnnouncementDetails from "@/app/components/portal/announcements/AnnouncementDetails";
 
-type PageProps = {
-  params: Promise<{ id: string }>;
-};
+export const metadata: Metadata = { title: "Announcement" };
 
-export default async function Page({ params }: PageProps) {
-  const { id } = await params;
-
-  return (
-    <AnnouncementDetails
-      announcementId={id}
-      basePath="/porter/announcements"
-    />
-  );
+export default function Page() {
+  return <AnnouncementDetails />;
 }
